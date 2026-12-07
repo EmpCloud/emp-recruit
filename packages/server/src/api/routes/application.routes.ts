@@ -19,6 +19,14 @@ const router = Router();
 // All application routes require authentication and HR roles
 router.use(authenticate, authorize("super_admin", "org_admin", "hr_admin", "hr_manager"));
 
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    await applicationService.deleteApplication(req.user!.empcloudOrgId, id);
+    sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
 // GET / — list applications
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {

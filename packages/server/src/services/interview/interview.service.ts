@@ -7,7 +7,7 @@
 
 import { v4 as uuidv4 } from "uuid";
 import { getDB } from "../../db/adapters";
-import { NotFoundError, ValidationError, ForbiddenError } from "../../utils/errors";
+import { NotFoundError, ValidationError, ForbiddenError, ConflictError } from "../../utils/errors";
 import { logger } from "../../utils/logger";
 import type {
   Interview,
@@ -185,6 +185,27 @@ export async function updateInterview(
   const updated = await db.update<Interview>("interviews", id, updateData);
 
   return updated;
+}
+
+/** Remove an unused appointment without destroying completed hiring evidence. */
+export async function deleteInterview(orgId: number, id: string): Promise<void> {
+  const db = getDB();
+  await db.transaction(async (tx) => {
+    await tx.raw("SELECT id FROM interviews WHERE id = ? AND organization_id = ? FOR UPDATE", [id, orgId]);
+    const interview = await tx.findOne<Interview>("interviews", { id, organization_id: orgId });
+    if (!interview) throw new NotFoundError("Interview", id);
+    if (interview.status === "completed" || interview.status === "in_progress") {
+      throw new ConflictError("Completed or in-progress interviews cannot be deleted. Cancel a scheduled interview instead.");
+    }
+    const feedback = await tx.count("interview_feedback", { interview_id: id });
+    const recordings = await tx.count("interview_recordings", { interview_id: id, organization_id: orgId });
+    if (feedback || recordings) {
+      throw new ConflictError("This interview has feedback or recordings and cannot be deleted. Cancel it instead to retain hiring history.");
+    }
+    // Foreign keys remove panel assignments and any empty transcript rows.
+    const removed = await tx.deleteMany("interviews", { id, organization_id: orgId });
+    if (!removed) throw new NotFoundError("Interview", id);
+  });
 }
 
 /**

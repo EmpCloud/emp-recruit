@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { getDB } from "../../db/adapters";
-import { NotFoundError, ValidationError } from "../../utils/errors";
+import { NotFoundError, ValidationError, ConflictError } from "../../utils/errors";
 import { logger } from "../../utils/logger";
 import type {
   OnboardingTemplate,
@@ -83,6 +83,33 @@ export async function createTemplate(
     description: data.description || null,
     department: data.department || null,
     is_default: data.is_default ?? false,
+  });
+}
+
+export async function deleteTemplate(orgId: number, id: string): Promise<void> {
+  await getDB().transaction(async (tx) => {
+    await tx.raw("SELECT id FROM onboarding_templates WHERE id = ? AND organization_id = ? FOR UPDATE", [id, orgId]);
+    const template = await tx.findOne<OnboardingTemplate>("onboarding_templates", { id, organization_id: orgId });
+    if (!template) throw new NotFoundError("Onboarding template", id);
+    if (await tx.count("onboarding_checklists", { template_id: id, organization_id: orgId })) {
+      throw new ConflictError("This template is used by onboarding checklists and cannot be deleted.");
+    }
+    if (!await tx.deleteMany("onboarding_templates", { id, organization_id: orgId })) throw new NotFoundError("Onboarding template", id);
+  });
+}
+
+export async function deleteChecklist(orgId: number, id: string): Promise<void> {
+  await getDB().transaction(async (tx) => {
+    await tx.raw("SELECT id FROM onboarding_checklists WHERE id = ? AND organization_id = ? FOR UPDATE", [id, orgId]);
+    const checklist = await tx.findOne<OnboardingChecklist>("onboarding_checklists", { id, organization_id: orgId });
+    if (!checklist) throw new NotFoundError("Onboarding checklist", id);
+    if (await tx.count("offers", { application_id: checklist.application_id, organization_id: orgId, status: "accepted" })) {
+      throw new ConflictError("Onboarding generated from an accepted offer must be retained.");
+    }
+    if (checklist.status !== "not_started" || await tx.count("onboarding_tasks", { checklist_id: id, status: "completed" })) {
+      throw new ConflictError("Onboarding that has already started must be retained. Only unused checklists can be deleted.");
+    }
+    if (!await tx.deleteMany("onboarding_checklists", { id, organization_id: orgId })) throw new NotFoundError("Onboarding checklist", id);
   });
 }
 

@@ -29,6 +29,20 @@ const router = Router();
 // All onboarding routes require authentication
 router.use(authenticate);
 
+router.delete("/templates/:id", authorize("super_admin", "org_admin", "hr_admin", "hr_manager"), async (req, res, next) => {
+  try {
+    await onboardingService.deleteTemplate(req.user!.empcloudOrgId, String(req.params.id));
+    sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
+router.delete("/checklists/:id", authorize("super_admin", "org_admin", "hr_admin", "hr_manager"), async (req, res, next) => {
+  try {
+    await onboardingService.deleteChecklist(req.user!.empcloudOrgId, String(req.params.id));
+    sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
 // ---------------------------------------------------------------------------
 // Templates
 // ---------------------------------------------------------------------------

@@ -17,6 +17,14 @@ const router = Router();
 
 router.use(authenticate);
 
+router.delete("/:id", authorize("super_admin", "org_admin", "hr_admin", "hr_manager"), async (req, res, next) => {
+  try {
+    const id = z.string().uuid().parse(req.params.id);
+    await referralService.deleteReferral(req.user!.empcloudOrgId, id);
+    sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
 const submitSchema = z.object({
   job_id: z.string().uuid("Invalid job ID"),
   first_name: z.string().min(1, "First name is required"),
