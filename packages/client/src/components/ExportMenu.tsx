@@ -8,10 +8,11 @@ interface ExportMenuProps {
   busy?: boolean;
   disabled?: boolean;
   className?: string;
+  align?: "left" | "right";
 }
 
 /** Shared "Export" dropdown UI (CSV + PDF). Presentational — callers wire the handlers. */
-export function ExportMenu({ onCsv, onPdf, busy, disabled, className }: ExportMenuProps) {
+export function ExportMenu({ onCsv, onPdf, busy, disabled, className, align = "right" }: ExportMenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const pick = (fn: () => void) => {
@@ -33,18 +34,18 @@ export function ExportMenu({ onCsv, onPdf, busy, disabled, className }: ExportMe
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-lg border border-gray-200 !bg-white shadow-lg">
+          <div className={`absolute ${align === "left" ? "left-0" : "right-0"} z-20 mt-1 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg`}>
             <button
               type="button"
               onClick={() => pick(onCsv)}
-              className="flex w-full items-center gap-2 bg-white px-3 py-2 text-left text-sm font-medium !text-gray-700 hover:!bg-gray-50 hover:!text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+              className="flex w-full items-center gap-2 bg-white px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
             >
               <FileSpreadsheet className="h-4 w-4 text-green-600" /> {t("common.exportCsv")}
             </button>
             <button
               type="button"
               onClick={() => pick(onPdf)}
-              className="flex w-full items-center gap-2 bg-white px-3 py-2 text-left text-sm font-medium !text-gray-700 hover:!bg-gray-50 hover:!text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+              className="flex w-full items-center gap-2 bg-white px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
             >
               <FileText className="h-4 w-4 text-red-600" /> {t("common.exportPdf")}
             </button>

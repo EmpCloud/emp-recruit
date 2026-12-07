@@ -19,6 +19,7 @@ interface ExportButtonsProps<T> {
   fetchRows: () => Promise<T[]> | T[];
   disabled?: boolean;
   className?: string;
+  align?: "left" | "right";
 }
 
 /**
@@ -33,6 +34,7 @@ export function ExportButtons<T>({
   fetchRows,
   disabled,
   className,
+  align,
 }: ExportButtonsProps<T>) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<null | "csv" | "pdf">(null);
@@ -57,6 +59,7 @@ export function ExportButtons<T>({
   return (
     <ExportMenu
       className={className}
+      align={align}
       disabled={disabled}
       busy={busy !== null}
       onCsv={() => run("csv")}
