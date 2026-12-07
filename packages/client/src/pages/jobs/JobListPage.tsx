@@ -1,4 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from "react";
+import { RecordActions } from "@/components/RecordActions";
+import { apiDelete } from "@/api/client";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -86,6 +88,8 @@ export function JobListPage() {
     "/jobs",
     { status: statusFilter, search: searchTerm },
     page,
+    undefined,
+    { onPageChange: (nextPage) => setFilter("page", String(nextPage)) },
   );
 
   return (
@@ -219,9 +223,9 @@ export function JobListPage() {
         <>
         <div className="space-y-3 md:hidden">
           {jobs.map((job) => (
-            <Link key={job.id} to={`/jobs/${job.id}`} className="group block rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+            <div key={job.id} className="group block rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0"><h2 className="break-words text-base font-bold text-gray-900 transition-colors group-hover:text-brand-700">{job.title}</h2><p className="mt-1 text-xs text-gray-400">Created {formatDate(job.created_at)}</p></div>
+                <div className="min-w-0"><h2 className="break-words text-base font-bold text-gray-900 transition-colors group-hover:text-brand-700"><Link to={`/jobs/${job.id}`}>{job.title}</Link></h2><p className="mt-1 text-xs text-gray-400">Created {formatDate(job.created_at)}</p></div>
                 <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />
               </div>
               <div className="mt-4 grid gap-2 text-sm text-gray-500 min-[430px]:grid-cols-2">
@@ -234,21 +238,22 @@ export function JobListPage() {
                 <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold capitalize", STATUS_BADGE[job.status] ?? "bg-gray-100 text-gray-700")}>{enumLabel(t, "jobStatus", job.status)}</span>
                 {(job as any).remote_policy && <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 capitalize">{enumLabel(t, "remotePolicy", (job as any).remote_policy)}</span>}
               </div>
-            </Link>
+              <div className="mt-3"><RecordActions name={job.title} editTo={`/jobs/${job.id}/edit`} remove={() => apiDelete(`/jobs/${job.id}`)} message={t("tables.deleteJobWarning", { defaultValue: "Remove this job posting from the workspace? The job will be archived and closed; existing candidate and application history will be retained." })} /></div>
+            </div>
           ))}
         </div>
 
         <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm md:block">
           <table className="w-full min-w-[980px] table-fixed divide-y divide-gray-200">
             <colgroup>
-              <col className="w-[20%]" />
+              <col className="w-[17%]" />
               <col className="w-[15%]" />
               <col className="w-[14%]" />
               <col className="w-[11%]" />
               <col className="w-[10%]" />
               <col className="w-[10%]" />
-              <col className="w-[15%]" />
-              <col className="w-[5%]" />
+              <col className="w-[12%]" />
+              <col className="w-[11%]" />
             </colgroup>
             <thead className="bg-gray-50/80">
               <tr>
@@ -273,7 +278,7 @@ export function JobListPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   {t("jobs.list.colCreated")}
                 </th>
-                <th className="px-6 py-3" />
+                <th className="px-3 py-3 text-right text-xs font-medium text-gray-500">{t("common.actions", { defaultValue: "Actions" })}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
@@ -328,9 +333,7 @@ export function JobListPage() {
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500">{formatDate(job.created_at)}</td>
                   <td className="px-6 py-4 text-right">
-                    <Link to={`/jobs/${job.id}`} aria-label={`${t("jobs.list.colTitle")}: ${job.title}`} className="inline-flex rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                    </Link>
+                    <RecordActions name={job.title} editTo={`/jobs/${job.id}/edit`} remove={() => apiDelete(`/jobs/${job.id}`)} message={t("tables.deleteJobWarning", { defaultValue: "Remove this job posting from the workspace? The job will be archived and closed; existing candidate and application history will be retained." })} />
                   </td>
                 </tr>
               ))}

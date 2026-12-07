@@ -6,6 +6,7 @@
 import fs from "fs";
 import { parsePage, parseLimit } from "../../utils/pagination";
 import path from "path";
+import { z } from "zod";
 import { Router, Request, Response, NextFunction } from "express";
 import { authenticate, authorize } from "../middleware/auth.middleware";
 import { recordingUpload } from "../middleware/upload.middleware";
@@ -15,7 +16,7 @@ import * as interviewService from "../../services/interview/interview.service";
 import * as applicationService from "../../services/application/application.service";
 import * as recordingService from "../../services/interview/recording.service";
 import * as evaluationService from "../../services/ai/evaluation.service";
-import { submitFeedbackSchema, type InterviewStatus } from "@emp-recruit/shared";
+import { submitFeedbackSchema, InterviewType, type InterviewStatus } from "@emp-recruit/shared";
 
 const router = Router();
 
@@ -200,23 +201,28 @@ router.get("/:id/calendar.ics", authorize("org_admin", "hr_admin", "hr_manager",
 // ---------------------------------------------------------------------------
 // PUT /:id — Update / reschedule interview (HR/admin only)
 // ---------------------------------------------------------------------------
-router.put("/:id", authorize("org_admin", "hr_admin", "hr_manager"), async (req: Request, res: Response, next: NextFunction) => {
+const updateInterviewSchema = z.object({
+  type: z.nativeEnum(InterviewType).optional(),
+  round: z.number().int().positive().optional(),
+  title: z.string().trim().min(1).max(200).optional(),
+  scheduled_at: z.string().datetime({ offset: true }).refine((value) => new Date(value).getTime() > Date.now(), "Interview cannot be rescheduled in the past").optional(),
+  duration_minutes: z.number().int().min(15).max(480).optional(),
+  location: z.string().max(500).optional(),
+  meeting_link: z.union([z.literal(""), z.string().max(500).url().refine((value) => /^https?:\/\//i.test(value), "Use an HTTP or HTTPS meeting URL")]).optional(),
+  notes: z.string().max(10000).optional(),
+});
+
+router.delete("/:id", authorize("super_admin", "org_admin", "hr_admin", "hr_manager"), async (req, res, next) => {
+  try {
+    await interviewService.deleteInterview(req.user!.empcloudOrgId, String(req.params.id));
+    return sendSuccess(res, { deleted: true });
+  } catch (err) { next(err); }
+});
+
+router.put("/:id", authorize("super_admin", "org_admin", "hr_admin", "hr_manager"), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orgId = req.user!.empcloudOrgId;
-    const { type, round, title, scheduled_at, duration_minutes, location, meeting_link, notes } = req.body;
-
-    if (round !== undefined && round !== null) {
-      const roundNum = Number(round);
-      if (!Number.isInteger(roundNum) || roundNum < 1) {
-        throw new ValidationError("Round must be a positive integer");
-      }
-    }
-    if (duration_minutes !== undefined && duration_minutes !== null) {
-      const durationNum = Number(duration_minutes);
-      if (!Number.isInteger(durationNum) || durationNum < 15 || durationNum > 480) {
-        throw new ValidationError("Duration must be between 15 and 480 minutes");
-      }
-    }
+    const { type, round, title, scheduled_at, duration_minutes, location, meeting_link, notes } = updateInterviewSchema.parse(req.body);
 
     const interview = await interviewService.updateInterview(orgId, String(req.params.id), {
       type,

@@ -1,3 +1,4 @@
+import { RecordActions } from "@/components/RecordActions";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -359,12 +360,7 @@ export function OnboardingTemplatesPage() {
                       ? t("onboarding.templates.taskCount", { count: template.task_count })
                       : t("onboarding.templates.noTasks")}
                   </span>
-                  <button
-                    onClick={() => startEdit(template)}
-                    className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
+                  <div onClick={(event) => event.stopPropagation()}><RecordActions name={template.name} onEdit={() => startEdit(template)} remove={() => apiDelete(`/onboarding/templates/${template.id}`)} onRemoved={() => { if (expandedTemplate === template.id) setExpandedTemplate(null); if (editingTemplate === template.id) cancelForm(); }} message={t("tables.deleteTemplateWarning", { defaultValue: "Delete this template and its tasks? Templates already used for onboarding must be retained." })} /></div>
                 </div>
 
                 {/* Expanded Tasks */}

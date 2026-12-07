@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { RecordActions } from "@/components/RecordActions";
+import { apiDelete } from "@/api/client";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   FileText,
@@ -104,6 +106,8 @@ export function OfferListPage() {
     "/offers",
     { status: activeTab !== "all" ? activeTab : "", search },
     page,
+    undefined,
+    { onPageChange: setPage },
   );
 
   return (
@@ -240,6 +244,7 @@ export function OfferListPage() {
                     >
                       <Eye className="h-4 w-4" /> {t("common.view")}
                     </Link>
+                    {offer.status === "draft" && <div className="mt-2"><RecordActions name={offer.job_title || "draft offer"} editTo={`/offers/${offer.id}/edit`} remove={() => apiDelete(`/offers/${offer.id}`)} message={t("tables.deleteOfferWarning", { defaultValue: "Permanently remove this draft offer? Offers that have entered approval cannot be deleted." })} /></div>}
                   </td>
                 </tr>
               ))}

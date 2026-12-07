@@ -4,6 +4,8 @@
 
 import knex from "knex";
 import type { Knex } from "knex";
+import path from "node:path";
+import { SqlMigrationSource } from "./migration-source";
 import { v4 as uuidv4 } from "uuid";
 import { IDBAdapter, QueryOptions, QueryResult } from "./interface";
 
@@ -34,8 +36,10 @@ export class KnexAdapter implements IDBAdapter {
       },
       pool: config.pool || { min: 2, max: 10 },
       migrations: {
-        directory: "./src/db/migrations/sql",
-        extension: "ts",
+        migrationSource: new SqlMigrationSource(
+          path.resolve(__dirname, "../migrations/sql"),
+          __filename.endsWith(".ts") ? ".ts" : ".js",
+        ),
         // In dev, developers switch between branches whose migration sets differ,
         // which leaves the knex_migrations table listing files not present on the
         // current branch. Knex's default integrity check treats that as a "corrupt

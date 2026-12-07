@@ -41,7 +41,7 @@ async function getFeedData(slug: string): Promise<FeedData> {
   const rows = await db.raw<any[][]>(
     `SELECT id, title, description, requirements, location, employment_type, remote_policy, department, published_at
      FROM job_postings
-     WHERE organization_id = ? AND status = 'open' AND (is_internal = 0 OR is_internal IS NULL)
+     WHERE organization_id = ? AND archived_at IS NULL AND status = 'open' AND (is_internal = 0 OR is_internal IS NULL)
      ORDER BY published_at DESC`,
     [page.organization_id],
   );

@@ -4,9 +4,22 @@
 // ============================================================================
 
 import { getDB } from "../../db/adapters";
-import { NotFoundError, ForbiddenError, ValidationError } from "../../utils/errors";
+import { NotFoundError, ForbiddenError, ValidationError, ConflictError } from "../../utils/errors";
 import { logger } from "../../utils/logger";
 import type { Referral, Candidate, Application, JobPosting } from "@emp-recruit/shared";
+
+export async function deleteReferral(orgId: number, id: string): Promise<void> {
+  await getDB().transaction(async (tx) => {
+    await tx.raw("SELECT id FROM referrals WHERE id = ? AND organization_id = ? FOR UPDATE", [id, orgId]);
+    const referral = await tx.findOne<Referral>("referrals", { id, organization_id: orgId });
+    if (!referral) throw new NotFoundError("Referral", id);
+    if (["hired", "bonus_eligible", "bonus_paid"].includes(referral.status) || referral.bonus_paid_at) {
+      throw new ConflictError("Referrals with hiring or bonus history cannot be deleted.");
+    }
+    // Deleting a referral must never remove its candidate or application.
+    if (!await tx.deleteMany("referrals", { id, organization_id: orgId })) throw new NotFoundError("Referral", id);
+  });
+}
 
 interface SubmitReferralData {
   job_id: string;
@@ -32,7 +45,7 @@ interface ListParams {
 export async function listInternalOpenJobs(orgId: number): Promise<JobPosting[]> {
   const db = getDB();
   const result = await db.findMany<JobPosting>("job_postings", {
-    filters: { organization_id: orgId, status: "open", is_internal: true },
+    filters: { organization_id: orgId, archived_at: null, status: "open", is_internal: true },
     sort: { field: "created_at", order: "desc" },
     limit: 100,
   });
@@ -48,7 +61,7 @@ export async function submitReferral(
   // Validate job exists and is open
   const job = await db.findOne<JobPosting>("job_postings", {
     id: data.job_id,
-    organization_id: orgId,
+    organization_id: orgId, archived_at: null,
     status: "open",
   });
   if (!job) {

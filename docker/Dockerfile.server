@@ -33,4 +33,4 @@ COPY --from=builder /app/packages/server/node_modules ./packages/server/node_mod
 
 USER appuser
 EXPOSE 4500
-CMD ["node", "packages/server/dist/index.js"]
+CMD ["node", "packages/server/dist/server/src/index.js"]

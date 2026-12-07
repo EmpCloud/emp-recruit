@@ -69,6 +69,8 @@ export function AiInterviewsListPage() {
     "/ai-interviews",
     {},
     page,
+    undefined,
+    { onPageChange: setPage },
   );
 
   const deleteMutation = useMutation({

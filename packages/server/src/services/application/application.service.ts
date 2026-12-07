@@ -7,6 +7,21 @@ import type { Application, ApplicationActivity, ApplicationStageHistory } from "
 import { dispatchAutomationEvent } from "../recruitment-ops/recruitment-ops.service";
 import { logger } from "../../utils/logger";
 
+export async function deleteApplication(orgId: number, id: string): Promise<void> {
+  await getDB().transaction(async (tx) => {
+    await tx.raw("SELECT id FROM applications WHERE id = ? AND organization_id = ? FOR UPDATE", [id, orgId]);
+    const application = await tx.findOne<Application>("applications", { id, organization_id: orgId });
+    if (!application) throw new NotFoundError("Application", id);
+    for (const table of ["interviews", "ai_interviews", "offers", "onboarding_checklists", "referrals"]) {
+      if (await tx.count(table, { application_id: id, organization_id: orgId })) {
+        throw new ConflictError("This application has linked hiring records. Withdraw it instead to preserve candidate history.");
+      }
+    }
+    if (application.stage === "hired") throw new ConflictError("Hired applications must be retained.");
+    if (!await tx.deleteMany("applications", { id, organization_id: orgId })) throw new NotFoundError("Application", id);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Activity feed (030) — a unified per-application log.
 // ---------------------------------------------------------------------------
@@ -45,7 +60,7 @@ export async function createApplication(
   const db = getDB();
 
   // Verify the job exists
-  const job = await db.findOne<any>("job_postings", { id: data.job_id, organization_id: orgId });
+  const job = await db.findOne<any>("job_postings", { id: data.job_id, organization_id: orgId, archived_at: null });
   if (!job) throw new NotFoundError("Job", data.job_id);
 
   // Verify the candidate exists

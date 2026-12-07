@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { InterviewActions } from "@/components/InterviewActions";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Calendar, Users, Plus, Search, AlertTriangle } from "lucide-react";
@@ -86,6 +87,8 @@ export function InterviewListPage() {
     "/interviews",
     { status: statusFilter, search },
     page,
+    undefined,
+    { onPageChange: setPage },
   );
 
   return (
@@ -258,6 +261,7 @@ export function InterviewListPage() {
                   >
                     {t("interviews.list.view")}
                   </Link>
+                  <div className="mt-2"><InterviewActions interview={interview} /></div>
                 </td>
               </tr>
             ))}

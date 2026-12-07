@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { getDB } from "../../db/adapters";
 import { safeOrderBy } from "../../utils/sort";
-import { NotFoundError, ConflictError, ValidationError } from "../../utils/errors";
+import { NotFoundError, ValidationError } from "../../utils/errors";
 import { logger } from "../../utils/logger";
 import { publishJobToBoards } from "../job-board/job-board.service";
 import { bulkImportJobRowSchema, bulkUpdateJobRowSchema } from "@emp-recruit/shared";
@@ -203,7 +203,7 @@ export async function updateJob(
   data: Record<string, any>,
 ): Promise<JobPosting> {
   const db = getDB();
-  const existing = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId });
+  const existing = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId, archived_at: null });
   if (!existing) throw new NotFoundError("Job", id);
 
   // Guard the experience/salary ranges against the EFFECTIVE (merged) values.
@@ -266,7 +266,7 @@ export async function listJobs(
   const normalizedStatus = params.status?.trim().toLowerCase();
   if (normalizedSearch || normalizedStatus) {
     const offset = (page - 1) * perPage;
-    const clauses = ["organization_id = ?"];
+    const clauses = ["organization_id = ?", "archived_at IS NULL"];
     const queryParams: any[] = [orgId];
     if (normalizedSearch) {
       const search = `%${normalizedSearch}%`;
@@ -296,7 +296,7 @@ export async function listJobs(
   const result = await db.findMany<JobPosting>("job_postings", {
     page,
     limit: perPage,
-    filters: { organization_id: orgId },
+    filters: { organization_id: orgId, archived_at: null },
     sort: { field: column, order: direction.toLowerCase() as "asc" | "desc" },
   });
 
@@ -305,7 +305,7 @@ export async function listJobs(
 
 export async function getJob(orgId: number, id: string): Promise<JobPosting> {
   const db = getDB();
-  const job = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId });
+  const job = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId, archived_at: null });
   if (!job) throw new NotFoundError("Job", id);
   return job;
 }
@@ -328,7 +328,7 @@ export async function changeStatus(
   status: JobStatus,
 ): Promise<JobPosting> {
   const db = getDB();
-  const existing = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId });
+  const existing = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId, archived_at: null });
   if (!existing) throw new NotFoundError("Job", id);
 
   const current = existing.status as JobStatus;
@@ -355,28 +355,18 @@ export async function changeStatus(
   return updated;
 }
 
-export async function deleteJob(orgId: number, id: string): Promise<boolean> {
-  const db = getDB();
-  const existing = await db.findOne<JobPosting>("job_postings", { id, organization_id: orgId });
-  if (!existing) throw new NotFoundError("Job", id);
-
-  // Deleting a job CASCADE-deletes its applications (and their interviews,
-  // offers, scores) plus referrals. Refuse if any applicant history exists —
-  // the caller should Close the job instead to preserve that history.
-  const appCount = await db.count("applications", { job_id: id, organization_id: orgId });
-  if (appCount > 0) {
-    throw new ConflictError(
-      `This job has ${appCount} application${appCount === 1 ? "" : "s"} and cannot be deleted. ` +
-        `Close the job instead to stop accepting applications while preserving candidate history.`,
-    );
-  }
-
-  return db.delete("job_postings", id);
+/** Hide a deleted posting without cascading into candidate hiring history. */
+export async function deleteJob(orgId: number, id: string, actorId?: number): Promise<boolean> {
+  const changed = await getDB().updateMany("job_postings", { id, organization_id: orgId, archived_at: null }, {
+    archived_at: new Date(), archived_by: actorId ?? null, status: "closed", updated_at: new Date(),
+  });
+  if (!changed) throw new NotFoundError("Job", id);
+  return true;
 }
 
 export async function getJobAnalytics(orgId: number, jobId: string) {
   const db = getDB();
-  const job = await db.findOne<JobPosting>("job_postings", { id: jobId, organization_id: orgId });
+  const job = await db.findOne<JobPosting>("job_postings", { id: jobId, organization_id: orgId, archived_at: null });
   if (!job) throw new NotFoundError("Job", jobId);
 
   const totalApps = await db.count("applications", { job_id: jobId, organization_id: orgId });

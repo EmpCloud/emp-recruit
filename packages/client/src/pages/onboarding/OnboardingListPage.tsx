@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { RecordActions } from "@/components/RecordActions";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -11,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { apiGet, apiPost } from "@/api/client";
+import { apiGet, apiPost, apiDelete } from "@/api/client";
 import { formatDate } from "@/lib/utils";
 import type { OnboardingStatus, OnboardingTemplate, PaginatedResponse } from "@emp-recruit/shared";
 
@@ -133,6 +134,9 @@ export function OnboardingListPage() {
   });
 
   const checklists = data?.data;
+  useEffect(() => {
+    if (checklists && page > Math.max(1, checklists.totalPages)) setPage(Math.max(1, checklists.totalPages));
+  }, [checklists, page]);
   const filtered = checklists?.data?.filter(
     (c) =>
       !search ||
@@ -318,9 +322,8 @@ export function OnboardingListPage() {
           {filtered.map((checklist) => {
             const sConfig = STATUS_CONFIG[checklist.status] || STATUS_CONFIG.not_started;
             return (
-              <Link
+              <div
                 key={checklist.id}
-                to={`/onboarding/${checklist.id}`}
                 className="group rounded-lg border border-gray-200 bg-white p-5 shadow-sm hover:border-brand-300 hover:shadow-md transition-all"
               >
                 <div className="flex items-start justify-between">
@@ -330,7 +333,7 @@ export function OnboardingListPage() {
                     </div>
                     <div>
                       <p className="font-medium text-gray-900 group-hover:text-brand-600 transition-colors">
-                        {checklist.candidate_name}
+                        <Link to={`/onboarding/${checklist.id}`}>{checklist.candidate_name}</Link>
                       </p>
                       <p className="text-sm text-gray-500">{checklist.job_title}</p>
                     </div>
@@ -358,7 +361,8 @@ export function OnboardingListPage() {
                     {t("onboarding.list.joining", { date: formatDate(checklist.joining_date) })}
                   </div>
                 )}
-              </Link>
+                <div className="mt-3"><RecordActions name={checklist.candidate_name} editTo={`/onboarding/${checklist.id}`} remove={() => apiDelete(`/onboarding/checklists/${checklist.id}`)} message={t("tables.deleteChecklistWarning", { defaultValue: "Delete this unused onboarding checklist and its tasks? Onboarding that has started must be retained." })} /></div>
+              </div>
             );
           })}
         </div>

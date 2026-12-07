@@ -161,19 +161,23 @@ describe("Job Service", () => {
   });
 
   describe("deleteJob", () => {
-    it("deletes job with no applications", async () => {
+    it("archives a job with no applications", async () => {
       mockDB.findOne.mockResolvedValueOnce(baseJob);
       mockDB.count.mockResolvedValueOnce(0);
-      mockDB.delete.mockResolvedValueOnce(true);
+      mockDB.updateMany.mockResolvedValueOnce(1);
       const result = await jobService.deleteJob(ORG, "j-1");
       expect(result).toBe(true);
+      expect(mockDB.updateMany).toHaveBeenCalledWith("job_postings", { id: "j-1", organization_id: ORG, archived_at: null }, expect.objectContaining({ status: "closed", archived_at: expect.any(Date) }));
+      expect(mockDB.delete).not.toHaveBeenCalled();
     });
 
-    it("deletes job even when applications exist", async () => {
+    it("archives a job without deleting applications", async () => {
       mockDB.findOne.mockResolvedValueOnce(baseJob);
-      mockDB.delete.mockResolvedValueOnce(true);
+      mockDB.updateMany.mockResolvedValueOnce(1);
       const result = await jobService.deleteJob(ORG, "j-1");
       expect(result).toBe(true);
+      expect(mockDB.updateMany).toHaveBeenCalledWith("job_postings", { id: "j-1", organization_id: ORG, archived_at: null }, expect.objectContaining({ status: "closed", archived_at: expect.any(Date) }));
+      expect(mockDB.delete).not.toHaveBeenCalled();
     });
   });
 });

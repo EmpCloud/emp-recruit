@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/api/client";
 import { DEFAULT_PAGE_SIZE } from "@/components/Pagination";
@@ -19,7 +20,7 @@ export function usePaginatedList<T>(
   filters: Record<string, unknown>,
   page: number,
   perPage: number = DEFAULT_PAGE_SIZE,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; onPageChange?: (page: number) => void },
 ) {
   const activeFilters: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(filters)) {
@@ -42,6 +43,11 @@ export function usePaginatedList<T>(
 
   const payload = query.data;
   const total = payload?.total ?? 0;
+
+  const lastPage = Math.max(1, Math.ceil(total / perPage));
+  useEffect(() => {
+    if (query.isSuccess && !query.isFetching && page > lastPage) options?.onPageChange?.(lastPage);
+  }, [query.isSuccess, query.isFetching, page, lastPage, options?.onPageChange]);
 
   return {
     query,

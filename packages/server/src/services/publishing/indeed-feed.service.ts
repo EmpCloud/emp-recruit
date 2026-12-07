@@ -96,6 +96,7 @@ export async function buildIndeedFeed(orgId: number): Promise<string> {
     const job = (await db.findOne("job_postings", {
       id,
       organization_id: orgId,
+      archived_at: null,
       status: "open",
     })) as JobRow | null;
     if (job) jobs.push(job);
