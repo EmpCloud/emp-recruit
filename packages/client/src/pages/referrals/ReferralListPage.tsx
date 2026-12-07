@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Gift, Plus, X, Pencil, Search } from "lucide-react";
-import { api, apiGet, apiPost } from "@/api/client";
+import { Loader2, Gift, Plus, X, Search } from "lucide-react";
+import { api, apiGet, apiPost, apiDelete } from "@/api/client";
+import { RecordActions } from "@/components/RecordActions";
 import { usePaginatedList } from "@/lib/usePaginatedList";
 import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/Pagination";
 import { ExportButtons } from "@/components/ExportButtons";
@@ -152,6 +153,8 @@ export function ReferralListPage() {
     "/referrals",
     { status: statusFilter, search: listSearch },
     listPage,
+    undefined,
+    { onPageChange: setListPage },
   );
 
   const submitMutation = useMutation({
@@ -521,13 +524,7 @@ export function ReferralListPage() {
                     <td className="px-4 py-3 text-gray-500">{formatDate(ref.created_at)}</td>
                     {isAdmin && (
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => openEdit(ref)}
-                          className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-                          title={t("referrals.updateTitle")}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
+                        <RecordActions name={ref.candidate_name} onEdit={() => openEdit(ref)} remove={() => apiDelete(`/referrals/${ref.id}`)} message={t("tables.deleteReferralWarning", { defaultValue: "Delete this referral? Its candidate and application will be retained. Referrals with hiring or bonus history cannot be deleted." })} />
                       </td>
                     )}
                   </tr>

@@ -1,4 +1,6 @@
 import { useState, useRef } from "react";
+import { InterviewActions } from "@/components/InterviewActions";
+import { canAccessRecruit } from "@/lib/roles";
 import { useTranslation } from "react-i18next";
 import { enumLabel } from "@/lib/enums";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -968,6 +970,7 @@ export function InterviewDetailPage() {
       await apiPatch(`/interviews/${id}/status`, { status });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["interview", id] }),
+    onError: (error: any) => toast.error(error?.response?.data?.error?.message || t("tables.saveFailed", { defaultValue: "Could not save changes" })),
   });
 
   // Panelist management (Add / Remove).
@@ -1072,6 +1075,8 @@ export function InterviewDetailPage() {
         </div>
       </section>
 
+      <div className="flex justify-end"><InterviewActions interview={interview} onRemoved={() => navigate("/interviews")} /></div>
+
       {/* Info cards */}
       <section aria-label="Interview details" className="grid grid-cols-1 gap-3 min-[430px]:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -1124,7 +1129,7 @@ export function InterviewDetailPage() {
       </section>
 
       {/* Status actions */}
-      {interview.status !== "completed" && interview.status !== "cancelled" && (
+      {canAccessRecruit(user) && interview.status !== "completed" && interview.status !== "cancelled" && (
         <section className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
           <span className="shrink-0 text-sm font-semibold text-gray-700">{t("interviews.detail.changeStatus")}</span>
           <div className="flex flex-wrap gap-2">
@@ -1165,7 +1170,7 @@ export function InterviewDetailPage() {
           <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
             <Users className="h-5 w-5 text-gray-400" aria-hidden="true" /> {t("interviews.detail.panelists")} ({interview.panelists.length})
           </h2>
-          {!showAddPanelist && (
+          {canAccessRecruit(user) && !showAddPanelist && (
             <button
               onClick={() => setShowAddPanelist(true)}
               className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"

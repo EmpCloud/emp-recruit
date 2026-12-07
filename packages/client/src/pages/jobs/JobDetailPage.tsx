@@ -230,9 +230,7 @@ export function JobDetailPage() {
     statusMutation.mutate("closed", { onSettled: () => setShowCloseConfirm(false) });
   };
 
-  // Deleting permanently removes the job. The server blocks deletion when the
-  // job has applications (to preserve candidate history) — surface that message
-  // and steer the user to Close instead.
+  // Removal archives the posting and preserves linked hiring history.
   const deleteMutation = useMutation({
     mutationFn: () => apiDelete(`/jobs/${id}`),
     onSuccess: () => {
@@ -955,7 +953,7 @@ export function JobDetailPage() {
         open={showDeleteConfirm}
         variant="danger"
         title={t("jobs.detail.deleteConfirmTitle")}
-        message={t("jobs.detail.deleteConfirmMessage")}
+        message={t("tables.deleteJobWarning", { defaultValue: "Remove this job posting from the workspace? The job will be archived and closed; existing candidate and application history will be retained." })}
         confirmLabel={t("jobs.detail.deleteConfirmLabel")}
         cancelLabel={t("jobs.detail.cancel")}
         loading={deleteMutation.isPending}

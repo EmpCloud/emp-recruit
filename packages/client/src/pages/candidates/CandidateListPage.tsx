@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { RecordActions } from "@/components/RecordActions";
+import { apiPost } from "@/api/client";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Plus, Search, Users, ChevronRight, Mail, Building2, Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -61,6 +63,8 @@ export function CandidateListPage() {
     "/candidates",
     { search: searchTerm },
     page,
+    undefined,
+    { onPageChange: (nextPage) => setFilter("page", String(nextPage)) },
   );
 
   return (
@@ -203,6 +207,7 @@ export function CandidateListPage() {
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-500">{formatDate(c.created_at)}</td>
                   <td className="px-6 py-4 text-right">
+                    <RecordActions name={`${c.first_name} ${c.last_name}`} editTo={`/candidates/${c.id}/edit`} remove={() => apiPost(`/candidates/${c.id}/archive`)} removeLabel={t("common.archive", { defaultValue: "Archive" })} message={t("tables.archiveCandidateWarning", { defaultValue: "Remove this candidate from the active table? Existing application history will be retained." })} />
                     <Link
                       to={`/candidates/${c.id}`}
                       aria-label={`${t("candidates.list.colName")}: ${c.first_name} ${c.last_name}`}

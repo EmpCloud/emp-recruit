@@ -4,6 +4,9 @@ import { Route } from "react-router-dom";
 const InterviewListPage = lazyWithRetry(() =>
   import("@/pages/interviews/InterviewListPage").then((m) => ({ default: m.InterviewListPage })),
 );
+const InterviewEditPage = lazyWithRetry(() =>
+  import("@/pages/interviews/InterviewEditPage").then((m) => ({ default: m.InterviewEditPage })),
+);
 const InterviewDetailPage = lazyWithRetry(() =>
   import("@/pages/interviews/InterviewDetailPage").then((m) => ({ default: m.InterviewDetailPage })),
 );
@@ -27,4 +30,4 @@ export const panelistInterviewRoutes = (
   </>
 );
 
-export const adminInterviewRoutes = null;
+export const adminInterviewRoutes = <Route path="/interviews/:id/edit" element={<InterviewEditPage />} />;

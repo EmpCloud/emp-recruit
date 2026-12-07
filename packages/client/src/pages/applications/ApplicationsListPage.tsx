@@ -1,8 +1,10 @@
+import { ApplicationCreateDialog } from "@/components/ApplicationCreateDialog";
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, FileText, Calendar, Search, X } from "lucide-react";
-import { apiGet, apiPost } from "@/api/client";
+import { apiGet, apiPost, apiDelete } from "@/api/client";
+import { RecordActions } from "@/components/RecordActions";
 import toast from "react-hot-toast";
 import { usePaginatedList } from "@/lib/usePaginatedList";
 import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/Pagination";
@@ -62,6 +64,7 @@ export function ApplicationsListPage() {
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
+  const [showCreate, setShowCreate] = useState(false);
 
   // Debounce the search box so we don't fire a request per keystroke.
   useEffect(() => {
@@ -101,6 +104,8 @@ export function ApplicationsListPage() {
       search,
     },
     page,
+    undefined,
+    { onPageChange: setPage },
   );
 
   const filtersActive = Boolean(
@@ -157,6 +162,8 @@ export function ApplicationsListPage() {
           <h1 className="text-2xl font-bold text-gray-900">{t("applications.title")}</h1>
           <p className="mt-1 text-sm text-gray-500">{t("applications.subtitle")}</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setShowCreate(true)} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white">{t("tables.addApplication", { defaultValue: "Add application" })}</button>
         <ExportButtons
           baseName="applications"
           title={t("applications.title")}
@@ -176,7 +183,9 @@ export function ApplicationsListPage() {
             })
           }
         />
+        </div>
       </div>
+      {showCreate && <ApplicationCreateDialog onClose={() => setShowCreate(false)} />}
 
       {/* Filters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -351,7 +360,7 @@ export function ApplicationsListPage() {
             </div>
           )}
           {rows.map((app) => (
-            <div key={app.id} className="flex items-center gap-3">
+            <div key={app.id} className="flex flex-wrap items-center gap-3">
               <input
                 type="checkbox"
                 checked={selected.has(app.id)}
@@ -392,6 +401,7 @@ export function ApplicationsListPage() {
                 </span>
               </div>
               </Link>
+              <RecordActions name={`${app.candidate_first_name} ${app.candidate_last_name}`} editTo={`/applications/${app.id}`} remove={() => apiDelete(`/applications/${app.id}`)} onRemoved={() => setSelected((previous) => { const next = new Set(previous); next.delete(app.id); return next; })} message={t("tables.deleteApplicationWarning", { defaultValue: "Delete this application? Its candidate will be retained. Applications with interviews, offers, referrals or onboarding must be withdrawn instead." })} />
             </div>
           ))}
 
