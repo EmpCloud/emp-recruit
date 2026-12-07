@@ -1,9 +1,8 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Search, Briefcase, MapPin, ChevronRight, Upload, PencilLine, Building2, CalendarDays, Sparkles } from "lucide-react";
-import { apiPatch } from "@/api/client";
 import { usePaginatedList } from "@/lib/usePaginatedList";
 import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/Pagination";
 import { ExportButtons } from "@/components/ExportButtons";
@@ -17,7 +16,6 @@ const BulkUpdateJobsModal = lazy(() =>
 );
 import { fetchAllRows, type ExportColumn } from "@/lib/export";
 import type { JobPosting } from "@emp-recruit/shared";
-import { JobStatus } from "@emp-recruit/shared";
 import { cn, formatDate } from "@/lib/utils";
 import { enumLabel } from "@/lib/enums";
 import toast from "react-hot-toast";
@@ -104,6 +102,7 @@ export function JobListPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="rounded-xl bg-white/10 p-0.5 ring-1 ring-white/15 [&>div>button]:border-white/15 [&>div>button]:bg-white/10 [&>div>button]:text-white [&>div>button:hover]:bg-white/15">
           <ExportButtons
+            align="left"
             baseName="jobs"
             title={t("jobs.list.title")}
             subtitle={t("jobs.list.totalCount", { count: total })}
@@ -129,7 +128,7 @@ export function JobListPage() {
           </button>
           <Link
             to="/jobs/new"
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-brand-800 shadow-sm transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:flex-none"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:flex-none"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("jobs.list.createJob")}
@@ -173,7 +172,7 @@ export function JobListPage() {
               "min-h-10 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
               statusFilter === tab.value
                 ? "bg-white text-brand-700 shadow-sm"
-                : "text-gray-500 hover:bg-white/60 hover:text-gray-800",
+                : "text-gray-500 hover:bg-white hover:text-gray-800",
             )}
           >
             {t(tab.labelKey)}
@@ -250,7 +249,7 @@ export function JobListPage() {
               <col className="w-[15%]" />
               <col className="w-[5%]" />
             </colgroup>
-            <thead className="bg-gray-50/80">
+            <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   {t("jobs.list.colTitle")}
@@ -278,7 +277,7 @@ export function JobListPage() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {jobs.map((job) => (
-                <tr key={job.id} className="transition-colors hover:bg-brand-50/30">
+                <tr key={job.id} className="transition-colors hover:bg-brand-50">
                   <td className="px-6 py-4">
                     <Link to={`/jobs/${job.id}`} className="block max-w-72 break-words font-semibold text-gray-900 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                       {job.title}
