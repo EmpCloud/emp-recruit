@@ -115,6 +115,7 @@ async function loadJob(orgId: number, jobId: string): Promise<JobRow> {
   const job = (await db.findOne("job_postings", {
     id: jobId,
     organization_id: orgId,
+    archived_at: null,
   })) as JobRow | null;
   if (!job) throw new NotFoundError("Job", jobId);
   return job;

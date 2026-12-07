@@ -18,7 +18,7 @@ import type {
 // Ensure the job exists in this org (throws 404 otherwise).
 async function assertJob(orgId: number, jobId: string): Promise<void> {
   const db = getDB();
-  const job = await db.findOne("job_postings", { id: jobId, organization_id: orgId });
+  const job = await db.findOne("job_postings", { id: jobId, organization_id: orgId, archived_at: null });
   if (!job) throw new NotFoundError("Job posting", jobId);
 }
 

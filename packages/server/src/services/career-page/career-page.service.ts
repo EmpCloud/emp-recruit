@@ -68,7 +68,7 @@ export async function publishCareerPage(orgId: number): Promise<CareerPage> {
 export async function getManagedJobs(orgId: number): Promise<JobPosting[]> {
   const db = getDB();
   const result = await db.findMany<JobPosting>("job_postings", {
-    filters: { organization_id: orgId, status: "open", is_internal: false },
+    filters: { organization_id: orgId, archived_at: null, status: "open", is_internal: false },
     sort: { field: "published_at", order: "desc" },
     limit: 200,
   });
@@ -83,7 +83,7 @@ export async function getManagedJobs(orgId: number): Promise<JobPosting[]> {
 export async function setCareerJobs(orgId: number, jobIds: string[]): Promise<JobPosting[]> {
   const db = getDB();
   const eligible = await db.findMany<JobPosting>("job_postings", {
-    filters: { organization_id: orgId, status: "open", is_internal: false },
+    filters: { organization_id: orgId, archived_at: null, status: "open", is_internal: false },
     limit: 500,
   });
 
@@ -179,6 +179,7 @@ export async function getPublicJobs(
   const where: string[] = [
     "jp.organization_id = ?",
     "jp.status = 'open'",
+    "jp.archived_at IS NULL",
     "jp.is_internal = 0",
     "jp.show_on_career_page = 1",
   ];
@@ -224,7 +225,7 @@ export async function getPublicJobs(
   // so the filter dropdowns always show all available options).
   const facetRows = await db.raw<any[][]>(
     `SELECT DISTINCT department, location FROM job_postings
-     WHERE organization_id = ? AND status = 'open' AND is_internal = 0 AND show_on_career_page = 1`,
+     WHERE organization_id = ? AND archived_at IS NULL AND status = 'open' AND is_internal = 0 AND show_on_career_page = 1`,
     [orgId],
   );
   const facets = (facetRows[0] as any[]) || [];
@@ -244,6 +245,7 @@ export async function getPublicJobDetail(slug: string, jobId: string): Promise<J
   const job = await db.findOne<JobPosting>("job_postings", {
     id: jobId,
     organization_id: page.organization_id,
+    archived_at: null,
     status: "open",
     is_internal: false, // can't deep-link to an internal job from the public page
     show_on_career_page: true, // de-selected jobs are hidden from the public page
@@ -284,6 +286,7 @@ export async function submitPublicApplication(
   const job = await db.findOne<JobPosting>("job_postings", {
     id: jobId,
     organization_id: page.organization_id,
+    archived_at: null,
     status: "open",
     is_internal: false, // can't apply to an internal job via the public form
     show_on_career_page: true, // can't apply to a job that isn't on the career page

@@ -209,7 +209,7 @@ export async function publishJobToBoards(
   opts: { auto?: boolean; boards?: JobBoardKey[] } = {},
 ): Promise<JobBoardPosting[]> {
   const db = getDB();
-  const job = await db.findOne<any>("job_postings", { id: jobId, organization_id: orgId });
+  const job = await db.findOne<any>("job_postings", { id: jobId, organization_id: orgId, archived_at: null });
   if (!job) return [];
 
   const targets = opts.boards ?? ALL_BOARDS;

@@ -159,7 +159,7 @@ router.delete("/:id", async (req: Request, res: Response, next: NextFunction) =>
     const { id } = idParamSchema.parse(req.params);
     const orgId = req.user!.empcloudOrgId;
 
-    await jobService.deleteJob(orgId, id);
+    await jobService.deleteJob(orgId, id, req.user!.empcloudUserId);
     return sendSuccess(res, { deleted: true });
   } catch (err) {
     next(err);

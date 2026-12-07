@@ -17,7 +17,7 @@ export async function getDashboard(orgId: number): Promise<{
 }> {
   const db = getDB();
 
-  const openJobs = await db.count("job_postings", { organization_id: orgId, status: "open" });
+  const openJobs = await db.count("job_postings", { organization_id: orgId, status: "open", archived_at: null });
   const totalCandidates = await db.count("candidates", { organization_id: orgId });
 
   // Active applications = not rejected, not withdrawn, not hired
@@ -372,6 +372,7 @@ async function buildMetric(
     `SELECT DATE_FORMAT(${source.column}, '%Y-%m-%d') AS day, COUNT(*) AS count
        FROM ${source.table}
       WHERE organization_id = ?
+        ${source.table === "job_postings" ? "AND archived_at IS NULL" : ""}
         AND ${source.column} >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
       GROUP BY day`,
     // One extra day of slack: the lower bound is evaluated in the MySQL session
@@ -412,8 +413,8 @@ export async function getStatCards(orgId: number): Promise<StatCards> {
   const db = getDB();
 
   const [openJobsTotal, totalJobsCount, candidatesTotal, applicationsTotal] = await Promise.all([
-    db.count("job_postings", { organization_id: orgId, status: "open" }),
-    db.count("job_postings", { organization_id: orgId }),
+    db.count("job_postings", { organization_id: orgId, status: "open", archived_at: null }),
+    db.count("job_postings", { organization_id: orgId, archived_at: null }),
     db.count("candidates", { organization_id: orgId }),
     db.count("applications", { organization_id: orgId }),
   ]);
